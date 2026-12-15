@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Settings {
+  id                Int      @id @default(1)
+  adminName         String   @default("")
+  username          String   @default("")
+  role              String   @default("Administrator")
+  labName           String   @default("SHIFA COMPUTERISED LABORATORY")
+  address           String   @default("Opp. Shifa Hospital, Devi Galli, Sangamner, Maharashtra - 422605")
+  phone             String   @default("9555796396, 9096921688")
+  currency          String   @default("₹")
+  dateFormat        String   @default("DD-MM-YYYY")
+  footer            String   @default("These are only laboratory and technical results. Kindly consult your physician for diagnosis and treatment.")
+  authorName        String   @default("Dr. Sameer Inamdar")
+  authorDegree      String   @default("M.B.B.S., D.C.P. (Pathology)")
+  authorDesignation String   @default("Consultant Pathologist")
+  categoryHeading   String   @default("")
+  signature         String   @default("") @db.Text
+  updatedAt         DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model User {
+  id           String   @id
+  name         String
+  username     String   @unique
+  passwordHash String
+  role         String   @default("Staff")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role])
+  @@map("users")
+}
+
+model Patient {
+  id               String        @id
+  name             String
+  mobile           String        @default("")
+  dob              String        @default("")
+  gender           String        @default("Other")
+  address          String        @default("")
+  active           Boolean       @default(true)
+  registrationDate DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  appointments     Appointment[]
+  visits           Visit[]
+
+  @@index([name])
+  @@index([mobile])
+  @@map("patients")
+}
+
+model Test {
+  id          String      @id
+  name        String
+  code        String      @unique
+  category    String      @default("Other")
+  sampleType  String      @default("Blood")
+  price       Decimal     @default(0) @db.Decimal(10, 2)
+  tat         String      @default("")
+  description String      @default("")
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  parameters  Parameter[]
+  visitTests  VisitTest[]
+
+  @@index([category])
+  @@map("tests")
+}
+
+model Parameter {
+  id         String   @id
+  testId     String
+  name       String
+  unit       String   @default("")
+  range      String   @default("")
+  resultType String   @default("Number")
+  order      Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  test       Test     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  results    Result[]
+
+  @@index([testId])
+  @@map("parameters")
+}
+
+model Appointment {
+  id        String   @id
+  patientId String
+  date      String
+  time      String
+  status    String   @default("Scheduled")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visits    Visit[]
+
+  @@index([patientId])
+  @@index([date])
+  @@map("appointments")
+}
+
+model Visit {
+  id            String      @id
+  patientId     String
+  appointmentId String?
+  date          DateTime    @default(now())
+  refBy         String      @default("")
+  testStatus    String      @default("Pending")
+  reportStatus  String      @default("Not Generated")
+  paymentStatus String      @default("Pending")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  patient       Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  visitTests    VisitTest[]
+  reports       Report[]
+  payment       Payment?
+
+  @@index([patientId])
+  @@index([appointmentId])
+  @@map("visits")
+}
+
+model VisitTest {
+  id        String   @id
+  visitId   String
+  testId    String
+  status    String   @default("Pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  test      Test     @relation(fields: [testId], references: [id], onDelete: Restrict)
+  sample    Sample?
+  reports   Report[]
+
+  @@index([visitId])
+  @@index([testId])
+  @@map("visit_tests")
+}
+
+model Sample {
+  id          String    @id
+  visitTestId String    @unique
+  status      String    @default("Collected")
+  reason      String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  visitTest   VisitTest @relation(fields: [visitTestId], references: [id], onDelete: Cascade)
+  results     Result[]
+
+  @@map("samples")
+}
+
+model Result {
+  id          String    @id
+  sampleId    String
+  parameterId String
+  value       String    @default("")
+  verified    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  sample      Sample    @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+  parameter   Parameter @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+
+  @@unique([sampleId, parameterId])
+  @@index([parameterId])
+  @@map("results")
+}
+
+model Report {
+  id          String    @id
+  visitId     String
+  visitTestId String    @unique
+  createdAt   DateTime  @default(now())
+  visit       Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  visitTest   VisitTest @relation(fields: [visitTestId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+  @@map("reports")
+}
+
+model Payment {
+  id        String   @id
+  visitId   String   @unique
+  total     Decimal  @default(0) @db.Decimal(10, 2)
+  paid      Decimal  @default(0) @db.Decimal(10, 2)
+  method    String   @default("Cash")
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Activity {
+  id   String   @id
+  text String
+  at   DateTime @default(now())
+
+  @@index([at])
+  @@map("activity")
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+
+  @@map("counters")
+}

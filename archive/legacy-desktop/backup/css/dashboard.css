@@ -1,0 +1,28 @@
+.greeting {
+    margin-bottom: 22px
+}
+
+.greeting h2 {
+    margin: 0;
+    font-size: 25px
+}
+
+.greeting h2 span {
+    color: var(--green)
+}
+
+.chart-box {
+    height: 260px
+}
+
+.recent-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 18px
+}
+
+@media(max-width:950px) {
+    .recent-grid {
+        grid-template-columns: 1fr
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "shifa-plms",
+  "version": "1.0.0",
+  "description": "SHIFA Pathology Laboratory Management System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "author": "SHIFA",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^43.3.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.shifa.plms",
+    "productName": "SHIFA PLMS",
+    "win": {
+      "target": "nsis",
+      "icon": "shifa.ico"
+    }
+  }
+}
