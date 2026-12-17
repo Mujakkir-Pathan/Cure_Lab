@@ -5,8 +5,6 @@
   "description": "SHIFA Pathology Laboratory Management System - full-stack monorepo",
   "scripts": {
     "install:all": "npm --prefix backend install && npm --prefix database install && npm --prefix frontend install",
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
     "prisma:generate": "npm --prefix backend run prisma:generate",
     "db:migrate": "npm --prefix backend run prisma:migrate",
     "db:deploy": "npm --prefix backend run prisma:deploy",

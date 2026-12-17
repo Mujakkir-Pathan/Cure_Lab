@@ -1,25 +1,30 @@
 # SHIFA PLMS — Pathology Laboratory Management System
 
-A complete full-stack application for managing a pathology laboratory. The project contains a plain HTML/CSS/JavaScript frontend, a Node.js + Express REST API, and a PostgreSQL database managed with Prisma.
-
-The three components are deliberately separated:
+A complete full-stack application for managing a pathology laboratory:
 
 ```text
-frontend/   → user interface
-backend/    → REST API server
-database/   → Prisma schema, migrations, seed data and database docs
+frontend/   → browser user interface (HTML, CSS, vanilla JavaScript)
+backend/    → Node.js + Express REST API
+database/   → Prisma schema, migrations, seed data and database documentation
 ```
+
+The application runs directly on your computer:
+
+- **PostgreSQL** is installed locally and runs as a background service.
+- The **backend** connects to PostgreSQL through `localhost:5432` using Prisma.
+- The **frontend** communicates with the backend through REST APIs.
+- No containers are required.
 
 ---
 
 ## 1. Project Overview
 
-SHIFA PLMS was originally a browser/Electron frontend that stored all data in `localStorage`. It has been converted into a real full-stack application:
+SHIFA PLMS was originally a browser/Electron frontend that stored all data in `localStorage`. It has been converted into a full-stack application while preserving the original UI and workflow:
 
-- The existing UI, pages, styling and workflow have been preserved.
 - The frontend now talks to an Express REST API.
-- Data is stored in PostgreSQL.
+- Data is stored in a locally installed PostgreSQL database.
 - Login uses JWT authentication and bcrypt password hashing.
+- Prisma manages the database schema, migrations and generated client.
 - Every page loads its data from the backend.
 
 The application manages patients, appointments, visits, laboratory tests, test parameters, samples, results, reports, payments, users, settings and analytics.
@@ -53,19 +58,18 @@ The application manages patients, appointments, visits, laboratory tests, test p
 |---|---|
 | Frontend | HTML5, CSS3, vanilla JavaScript, Chart.js (CDN), Font Awesome (CDN) |
 | Frontend server | Node.js static server (`frontend/server.js`) |
-| Runtime | Node.js 20+ |
+| Runtime | Node.js 20 or newer |
 | Backend | Express.js 4 |
 | Language | JavaScript (CommonJS) |
-| Database | PostgreSQL 16 |
+| Database | Local PostgreSQL 16 or newer |
 | ORM | Prisma 6 |
 | Authentication | JWT |
 | Password hashing | bcrypt |
 | Validation | Zod |
-| Containers | Docker Compose (PostgreSQL) |
 
 ---
 
-## 4. Complete Project Folder Structure
+## 4. Project Folder Structure
 
 ```text
 SHIFA _ PLMS/
@@ -107,8 +111,6 @@ SHIFA _ PLMS/
 │
 ├── database/
 │   ├── generated/           # generated Prisma client (ignored by Git)
-│   ├── init/
-│   │   └── 01-init.sql
 │   ├── prisma/
 │   │   ├── migrations/
 │   │   ├── schema.prisma
@@ -118,237 +120,301 @@ SHIFA _ PLMS/
 │
 ├── archive/
 │   └── legacy-desktop/      # preserved copy of the original Electron-era files
-├── docker-compose.yml
 ├── package.json             # optional root convenience scripts
 ├── .gitignore
 └── README.md
 ```
 
-`archive/legacy-desktop/` only preserves the old duplicate/backup files that existed in the original folder. It is not part of the running application.
+`archive/legacy-desktop/` only preserves old duplicate/backup files from the original folder. It is not part of the running application.
 
 ---
 
-## 5. Prerequisites
+## 5. Required Software
 
-Install these before starting:
+Before starting, install:
 
-- Node.js **20 or newer** (`node -v`)
-- npm **10 or newer** (`npm -v`)
-- PostgreSQL **16** **or** Docker Desktop / Docker Engine with Compose
-- Git (recommended)
+1. **Node.js 20 LTS or newer** — <https://nodejs.org/>
+2. **PostgreSQL 16 or newer** — <https://www.postgresql.org/download/>
+3. **npm** — included with Node.js
+4. **Git** (recommended)
+5. **A terminal**
+   - Windows: PowerShell (run as Administrator for service commands)
+   - Linux: any terminal
+6. **pgAdmin** (optional, helpful on Windows for managing PostgreSQL)
 
-The frontend has no build-time dependencies. The backend and database tooling are installed with npm.
+> **Two different passwords:** During setup you will work with two unrelated passwords:
+>
+> | Password | Used for | Where it is used |
+> |---|---|---|
+> | **PostgreSQL `postgres` password** | Connecting the backend to PostgreSQL | `backend/.env` → `DATABASE_URL` |
+> | **SHIFA application password** | Logging into the browser application | Seeded later: `admin` / `Admin@123` |
+>
+> The PostgreSQL password is set during PostgreSQL installation (Windows) or with `ALTER USER postgres ...` (Linux). The SHIFA application password is only for the login page.
 
----
-
-## 6. Software Installation Requirements
-
-### Linux (Ubuntu/Debian)
+### 5.1 Install Node.js — Linux (Ubuntu / Debian)
 
 ```bash
 sudo apt update
-sudo apt install -y curl git
-
-# Node.js 20 using NodeSource
+sudo apt install -y curl ca-certificates
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
-
-# Docker (optional, for the easiest PostgreSQL setup)
-sudo apt install -y docker.io docker-compose-v2
-sudo usermod -aG docker "$USER"
-# log out and back in after adding the Docker group
 ```
 
-### Windows
+### 5.2 Install Node.js — Windows
 
-1. Install Node.js 20 LTS from <https://nodejs.org/>.
-2. Install Docker Desktop from <https://www.docker.com/products/docker-desktop/> (recommended).
-3. If you prefer a local database instead of Docker, install PostgreSQL 16 from <https://www.postgresql.org/download/windows/>.
-4. Open **PowerShell** for the commands in this README.
+1. Download the **LTS** installer from <https://nodejs.org/>.
+2. Run the installer and keep the default options, including **Add to PATH**.
+3. Finish the installation, then open a **new PowerShell** window.
+4. Verify the installation:
 
-Verify:
+   ```powershell
+   node -v
+   npm -v
+   ```
+
+### 5.3 Verify Node.js and npm
 
 ```bash
 node -v
 npm -v
-docker --version
-docker compose version
 ```
+
+Expected: Node.js `v20.x` or newer and npm `10.x` or newer. On macOS you can also install Node.js from nodejs.org or with `brew install node`.
 
 ---
 
-## 7. Frontend Setup
+## 6. Install PostgreSQL Locally
 
-From the project root:
+### 6.1 Linux (Ubuntu / Debian)
 
-### Linux / macOS
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-```
-
-### Windows PowerShell
-
-```powershell
-cd frontend
-npm install
-Copy-Item .env.example .env
-```
-
-Edit `frontend/.env` if needed:
-
-```env
-PORT=5500
-VITE_API_URL=http://localhost:5000/api
-```
-
-- `PORT` is the port used by the frontend static server.
-- `VITE_API_URL` is the backend API base URL. Change it if the backend is hosted elsewhere.
-
-The frontend is served dynamically; `npm run build` also creates a static `dist/` folder.
-
----
-
-## 8. Backend Setup
-
-From the project root:
-
-### Linux / macOS
+Update packages and install PostgreSQL:
 
 ```bash
-cd backend
-npm install
-cp .env.example .env
+sudo apt update
+sudo apt install -y postgresql postgresql-contrib
 ```
 
-### Windows PowerShell
-
-```powershell
-cd backend
-npm install
-Copy-Item .env.example .env
-```
-
-The backend scripts delegate Prisma commands to `database/`, so install the database tooling as well:
+Confirm the installed PostgreSQL version and cluster:
 
 ```bash
-cd ../database
-npm install
+psql --version
+pg_lsclusters
 ```
 
-Or install every component in one command from the project root:
+Start PostgreSQL and enable it at boot:
 
 ```bash
-npm run install:all
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+sudo systemctl status postgresql
 ```
 
-If bcrypt reports a missing native binding after installation, rebuild it:
+You should see `active (running)`.
 
-```bash
-npm rebuild bcrypt
-```
-
----
-
-## 9. PostgreSQL Installation and Configuration
-
-You have two options. **Docker is recommended** because it is the fastest and least error-prone.
-
-### Option A — Docker (recommended)
-
-The included `docker-compose.yml` starts PostgreSQL with:
-
-| Setting | Value |
-|---|---|
-| Host | `localhost` |
-| Port | `5432` |
-| Database | `shifa_plms` |
-| User | `shifa` |
-| Password | `shifa_dev_password` |
-
-From the project root:
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-The container is named `shifa_plms_postgres`. Data is stored in the named Docker volume `shifa_pgdata`, so it survives container restarts.
-
-Stop it with:
-
-```bash
-docker compose down
-```
-
-Delete the database volume completely (destructive):
-
-```bash
-docker compose down -v
-```
-
-### Option B — Local PostgreSQL installation
-
-Start PostgreSQL, then open `psql` as a superuser:
+The installer creates a `postgres` superuser. By default, local Linux authentication often uses peer authentication, so you must set a password before connecting over `localhost`:
 
 ```bash
 sudo -u postgres psql
 ```
 
-Run:
+At the `postgres=#` prompt, run the following. Use your own local password instead of the placeholder:
 
 ```sql
-CREATE USER shifa WITH PASSWORD 'shifa_dev_password';
-CREATE DATABASE shifa_plms OWNER shifa;
-GRANT ALL PRIVILEGES ON DATABASE shifa_plms TO shifa;
+ALTER USER postgres WITH PASSWORD 'your_local_password';
 \q
 ```
 
-On Windows, use pgAdmin or:
+> Use a simple alphanumeric password for local development, or URL-encode special characters when placing it in `DATABASE_URL`. Never commit real passwords to Git.
 
-```powershell
-psql -U postgres
+Verify the service accepts connections:
+
+```bash
+pg_isready -h localhost -p 5432 -U postgres
 ```
 
-If your local PostgreSQL already uses port 5432, Docker will conflict. Either stop the local service or change the Docker host port in `docker-compose.yml` (for example `"5433:5432"`) and update `DATABASE_URL` in `backend/.env`.
+Expected: `localhost:5432 - accepting connections`.
+
+### 6.2 Windows
+
+1. Download PostgreSQL from <https://www.postgresql.org/download/windows/>.
+2. Run the installer.
+3. During installation:
+   - Keep the default port **5432**.
+   - Enter and remember the password for the `postgres` user.
+   - Keep the default locale unless you have a reason to change it.
+   - You may also install **pgAdmin** and **Command Line Tools**.
+4. Finish the installation.
+5. If `psql` is not recognized in PowerShell, add PostgreSQL's `bin` folder to the Windows `PATH`, for example:
+
+   ```powershell
+   $env:Path += ";C:\Program Files\PostgreSQL\16\bin"
+   ```
+
+   The version folder (`16`, `17`, `18`, etc.) must match the version you installed.
+
+Open a new PowerShell window and verify:
+
+```powershell
+psql --version
+pg_isready -h localhost -p 5432 -U postgres
+```
+
+**Service commands (Administrator PowerShell):**
+
+```powershell
+Get-Service *postgres*
+Start-Service postgresql-x64-16   # replace with the service name shown above
+Get-Service postgresql-x64-16     # replace with the service name shown above
+```
+
+The exact service name may be `postgresql-x64-16`, `postgresql-x64-17`, `postgresql-x64-18`, etc. Use the name shown by `Get-Service *postgres*`.
+
+You can also start/stop PostgreSQL from **Services** (`Win + R` → `services.msc`) or from pgAdmin.
+
+### 6.3 macOS (optional)
+
+Using Homebrew:
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16
+```
 
 ---
 
-## 10. Database Creation
+## 7. Create the Application Database
 
-If you used Docker, the database is created automatically by the PostgreSQL image.
+The backend expects a database named `shifa_plms`.
 
-If you used a local PostgreSQL installation, complete the SQL in **Section 9, Option B**. Then create the tables with Prisma migrations (Section 13).
+### Linux
+
+```bash
+psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
+```
+
+Enter the `postgres` password when prompted.
+
+If you have not set a password and your system uses peer authentication:
+
+```bash
+sudo -u postgres psql -c "CREATE DATABASE shifa_plms;"
+```
+
+### Windows PowerShell
+
+```powershell
+psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
+```
+
+Enter the password chosen during PostgreSQL installation.
+
+### Verify the database exists
+
+```bash
+psql -U postgres -h localhost -d shifa_plms -c "SELECT current_database();"
+```
+
+Expected output includes:
+
+```text
+ current_database
+------------------
+ shifa_plms
+```
+
+If you see `database "shifa_plms" already exists`, it is already created and you can continue.
+
+> Optional: you may create a dedicated local user instead of using `postgres`. If you do, grant it ownership of `shifa_plms` and use that username in `backend/.env`.
 
 ---
 
-## 11. Environment Variable Configuration
+## 8. Install Dependencies
 
-Never commit real `.env` files. They are already excluded by `.gitignore`.
+From the project root:
+
+```bash
+cd "SHIFA _ PLMS"
+```
+
+Install all Node.js dependencies in one command:
+
+```bash
+npm run install:all
+```
+
+This installs:
+
+- backend dependencies (`backend/node_modules`)
+- database/Prisma tooling (`database/node_modules`)
+- frontend dependencies (`frontend/node_modules`, currently none required)
+
+Alternatively, install each component separately:
+
+```bash
+cd backend && npm install
+cd ../database && npm install
+cd ../frontend && npm install
+```
+
+If bcrypt reports a native module problem later, rebuild it:
+
+```bash
+cd backend
+npm rebuild bcrypt
+```
+
+---
+
+## 9. Environment Configuration
+
+Never commit real `.env` files. They are excluded by `.gitignore`.
+
+If `backend/.env` or `frontend/.env` already exists, edit the existing file directly. Otherwise, create it from the example file:
+
+### Linux / macOS
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+### Windows PowerShell
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+```
 
 ### `backend/.env`
 
-Copy from `backend/.env.example` and edit:
+Open `backend/.env` in a text editor and update the values:
 
 ```env
 NODE_ENV=development
 PORT=5000
-DATABASE_URL=postgresql://shifa:shifa_dev_password@localhost:5432/shifa_plms?schema=public
+DATABASE_URL="postgresql://postgres:your_local_password@localhost:5432/shifa_plms?schema=public"
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=12h
 CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500,http://localhost:5173
 ```
 
-- `DATABASE_URL` must point to your PostgreSQL database.
-- `JWT_SECRET` must be a long random string. Generate one with:
+Replace `your_local_password` with the PostgreSQL password you configured in Section 6. This is the **PostgreSQL `postgres` password**, not the SHIFA browser login password (`admin` / `Admin@123`).
 
-  ```bash
-  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-  ```
+If your password contains special characters such as `@`, `:`, `/`, `#`, `%` or `?`, URL-encode them in the connection string or use a simple alphanumeric local password.
 
-- `CORS_ORIGINS` is a comma-separated list of allowed frontend origins.
+On Windows you can open the file in Notepad from PowerShell:
+
+```powershell
+notepad backend\.env
+```
+
+Generate a long random `JWT_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Copy the output into `JWT_SECRET`.
 
 ### `frontend/.env`
 
@@ -357,149 +423,158 @@ PORT=5500
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Example files are committed; actual `.env` files are not.
+- `PORT` is the port for the frontend server.
+- `VITE_API_URL` is the backend REST API base URL.
+
+Restart the frontend after changing `frontend/.env`.
 
 ---
 
-## 12. Prisma Setup
+## 10. Verify the Database Connection
 
-Prisma files live inside `database/`:
+Check PostgreSQL directly:
+
+```bash
+pg_isready -h localhost -p 5432 -U postgres
+psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"
+```
+
+Expected:
+
+```text
+ ?column?
+----------
+        1
+```
+
+The backend also verifies the Prisma connection when it starts. If PostgreSQL credentials or the database name are wrong, the backend exits with a Prisma connection error instead of listening.
+
+---
+
+## 11. Prisma Migrations and Client Generation
+
+Prisma files live in `database/`:
 
 - `database/prisma/schema.prisma` — models and relationships
 - `database/prisma/migrations/` — SQL migration history
 - `database/prisma/seed.js` — demo/initial data
 
-The generated Prisma client is written to `database/generated/` and imported by the backend. Generate it from the backend:
+The backend scripts delegate Prisma commands to the `database/` package. Make sure `cd database && npm install` has been run.
+
+From the `backend/` directory:
 
 ```bash
 cd backend
+
+# Generate the Prisma client into database/generated
 npm run prisma:generate
-```
 
-The Prisma CLI and `@prisma/client` are installed inside `database/`. The backend scripts simply call the database package scripts, so `cd database && npm install` must have been run.
-
-Alternatively, from the project root:
-
-```bash
-npm run prisma:generate
-```
-
----
-
-## 13. Database Migration Commands
-
-Make sure PostgreSQL is running and `backend/.env` contains the correct `DATABASE_URL`.
-
-From `backend/`:
-
-```bash
-# Create/apply a development migration
+# Apply pending migrations (development)
 npm run prisma:migrate
 
-# Apply existing migrations only (production/staging)
+# Alternative: apply existing migrations only (production/staging style)
 npm run prisma:deploy
 
-# Open Prisma Studio
+# Open Prisma Studio (optional visual database browser)
 npm run prisma:studio
 ```
 
-Or from the project root:
+From the project root, the equivalent commands are:
 
 ```bash
+npm run prisma:generate
 npm run db:migrate
 npm run db:deploy
 ```
 
-If Prisma asks for a migration name during development, enter something such as `init`.
+Expected migration result: the `20261214174906_init` migration is applied and tables are created in `shifa_plms`.
 
-To reset the database and re-apply all migrations (destructive):
+If you edit `schema.prisma` later and need a new migration:
 
 ```bash
 cd backend
-npm run db:reset
+npx prisma migrate dev --name describe_your_change --schema ../database/prisma/schema.prisma
 ```
+
+Prisma reads `DATABASE_URL` from `backend/.env` through the scripts in `database/package.json`.
 
 ---
 
-## 14. Database Seeding Instructions
+## 12. Seed Initial Data
 
-The seed script creates:
+Seeding creates:
 
 - Default settings
-- Demo administrator: **username `admin`, password `Admin@123`**
+- Demo administrator: **username `admin`, password `Admin@123`** — this is the browser login password, separate from the PostgreSQL password
 - Two demo patients
 - Two demo tests and their parameters
 - One sample visit with results, a report and a partial payment
 - An initial activity entry
 
-Run it from `backend/`:
+Run from `backend/`:
 
 ```bash
 npm run db:seed
 ```
 
-From the project root:
+Or from the project root:
 
 ```bash
 npm run db:seed
 ```
 
-The seed is idempotent for the demo records.
+The seed is idempotent for the demo records and can be run more than once safely.
 
-> **Security:** After first login, create your own administrator account or change the seeded password. Do not use `Admin@123` in production.
+> **Security:** Change the seeded password before using the application outside a local demonstration. Do not use `Admin@123` in production.
 
-If the database is empty and no administrator exists, the login page automatically shows a **First-Time Setup** screen instead of the login form.
+If the database is empty and no administrator exists, the login page automatically shows a **First-Time Setup** screen instead.
+
+To completely reset the database, re-apply migrations and seed again (destructive):
+
+```bash
+cd backend
+npm run db:reset
+npm run db:seed
+```
 
 ---
 
-## 15. How to Start PostgreSQL
+## 13. Run the Application
 
-### Docker
+Run the three components in three independent terminals.
 
-```bash
-cd "SHIFA _ PLMS"
-docker compose up -d
-docker compose ps
-```
+### Terminal 1 — Database (PostgreSQL service)
 
-### Local service
+The database is a locally installed background service; no container commands are needed.
 
-Linux:
+**Linux:**
 
 ```bash
 sudo systemctl start postgresql
 sudo systemctl status postgresql
+pg_isready -h localhost -p 5432 -U postgres
 ```
 
-Windows: start **PostgreSQL** from **Services** or use pgAdmin.
+**Windows (Administrator PowerShell):**
 
-Check the connection:
-
-```bash
-docker exec -it shifa_plms_postgres pg_isready -U shifa -d shifa_plms
+```powershell
+Get-Service *postgres*
+Start-Service postgresql-x64-16   # replace with the service name shown above
+Get-Service postgresql-x64-16     # replace with the service name shown above
+pg_isready -h localhost -p 5432 -U postgres
 ```
 
-Or, with a local `psql` client:
+Use the actual service name from `Get-Service *postgres*`. You can close this terminal after the service is running; it keeps running in the background.
+
+### Terminal 2 — Backend
 
 ```bash
-psql -U shifa -d shifa_plms -h localhost
-```
-
----
-
-## 16. How to Start the Backend
-
-Open a terminal in `backend/`:
-
-```bash
-cd backend
+cd "SHIFA _ PLMS/backend"
+npm install              # only if dependencies are not installed yet
+npm run prisma:generate  # only if database/generated is missing or schema changed
+npm run prisma:migrate   # only if migrations have not been applied yet
+npm run db:seed          # only if the database has no initial data
 npm run dev
-```
-
-or for a non-watching production-style start:
-
-```bash
-npm start
 ```
 
 Expected output:
@@ -508,27 +583,35 @@ Expected output:
 SHIFA PLMS API listening on http://localhost:5000/api
 ```
 
-Useful checks:
+The server calls `prisma.$connect()` before listening, so this message confirms the backend connected to PostgreSQL.
+
+Non-watching start:
+
+```bash
+npm start
+```
+
+Backend checks (Linux/macOS):
 
 ```bash
 curl http://localhost:5000/api/health
 curl http://localhost:5000/api/auth/status
 ```
 
-From the project root, the equivalent convenience command is:
+Backend checks (Windows PowerShell):
 
-```bash
-npm run backend
+```powershell
+Invoke-RestMethod http://localhost:5000/api/health
+Invoke-RestMethod http://localhost:5000/api/auth/status
 ```
 
----
+You can also open `http://localhost:5000/api/health` and `http://localhost:5000/api/auth/status` directly in a browser. `/api/auth/status` reads from PostgreSQL. It should return JSON such as `{"hasAdmin":true}` after seeding.
 
-## 17. How to Start the Frontend
-
-Open a **second terminal** in `frontend/`:
+### Terminal 3 — Frontend
 
 ```bash
-cd frontend
+cd "SHIFA _ PLMS/frontend"
+npm install    # only if dependencies are not installed yet
 npm run dev
 ```
 
@@ -539,59 +622,62 @@ SHIFA PLMS frontend running at http://localhost:5500
 Backend API URL: http://localhost:5000/api
 ```
 
-From the project root:
+The frontend reads `frontend/.env` and serves `/config.js` dynamically, so the API URL does not need to be edited in HTML files.
+
+### Root convenience commands
+
+From the project root you can also run:
 
 ```bash
-npm run frontend
+npm run backend   # starts backend
+npm run frontend  # starts frontend
 ```
-
-The frontend server reads `frontend/.env` and dynamically serves `/config.js`, so the API URL can be changed without editing HTML files.
 
 ---
 
-## 18. How to Run the Complete Application
+## 14. Access the Application
 
-Use three terminals, or two if PostgreSQL is already running as a service.
-
-### Terminal 1 — PostgreSQL
-
-```bash
-cd "SHIFA _ PLMS"
-docker compose up -d
-```
-
-### Terminal 2 — Backend
-
-```bash
-cd "SHIFA _ PLMS/backend"
-npm run dev
-```
-
-### Terminal 3 — Frontend
-
-```bash
-cd "SHIFA _ PLMS/frontend"
-npm run dev
-```
-
-Open:
+Open your browser:
 
 ```text
 http://localhost:5500
 ```
 
-You will be redirected to the login page. Sign in with the seeded account:
+You will be redirected to the login page. Sign in with the seeded administrator:
 
 ```text
 Username: admin
 Password: Admin@123
 ```
 
-If you reset all application data from the Settings page, the app returns to the first-time setup screen.
+If you reset all application data from the Settings page, the application returns to the first-time setup screen.
+
+Useful URLs:
+
+| URL | Purpose |
+|---|---|
+| `http://localhost:5500` | Frontend application |
+| `http://localhost:5000/api/health` | Backend health check |
+| `http://localhost:5000/api/auth/status` | Database-backed administrator status |
+
+> **Offline demonstration note:** The frontend loads Chart.js and Font Awesome from CDNs. Without an internet connection, charts and icons may not display unless the assets are already cached; the core application pages and workflows still work.
 
 ---
 
-## 19. Available API Endpoints
+## 15. Verify the Complete Setup
+
+1. Terminal 1 confirms PostgreSQL is running and `pg_isready` reports accepting connections.
+2. `psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"` returns `1`.
+3. Backend starts and prints `SHIFA PLMS API listening on http://localhost:5000/api`.
+4. `curl http://localhost:5000/api/health` returns `status: ok`.
+5. `curl http://localhost:5000/api/auth/status` returns database-backed JSON.
+6. Frontend starts on `http://localhost:5500`.
+7. Log in with `admin` / `Admin@123`.
+8. Add a patient, create a visit, collect a sample, enter and verify results, generate a report, and record a payment.
+
+---
+
+## 16. Available API Endpoints
 
 Base URL: `http://localhost:5000/api`
 
@@ -649,13 +735,23 @@ TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/login \
 curl http://localhost:5000/api/bootstrap -H "Authorization: Bearer $TOKEN"
 ```
 
+On Windows PowerShell, use:
+
+```powershell
+$login = Invoke-RestMethod -Method Post `
+  -Uri http://localhost:5000/api/auth/login `
+  -ContentType "application/json" `
+  -Body '{"username":"admin","password":"Admin@123"}'
+
+$headers = @{ Authorization = "Bearer $($login.token)" }
+Invoke-RestMethod -Uri http://localhost:5000/api/bootstrap -Headers $headers
+```
+
 ---
 
-## 20. Testing Instructions
+## 17. Testing
 
-### Backend API tests
-
-The backend includes integration tests using Node's built-in test runner and Supertest:
+### Backend integration tests
 
 ```bash
 cd backend
@@ -668,7 +764,7 @@ Or from the project root:
 npm test
 ```
 
-The tests require PostgreSQL to be running, migrations applied and the seed account to exist. They cover:
+Tests require PostgreSQL to be running, migrations applied and the seeded administrator to exist. They cover:
 
 - Health and auth status
 - Invalid login and protected-route rejection
@@ -684,71 +780,121 @@ cd frontend
 npm run build
 ```
 
-This validates the expected files and writes a static copy to `frontend/dist/`.
-
-### Manual verification checklist
-
-1. Start PostgreSQL, backend and frontend.
-2. Open `http://localhost:5500`.
-3. Log in with the seeded account.
-4. Add a patient.
-5. Create an appointment and convert it to a visit.
-6. Collect a sample for the visit.
-7. Enter and verify results.
-8. Open Reports and view/print the generated report.
-9. Record a payment.
-10. Check the Dashboard and Analytics pages.
-11. Open Admin and create/deactivate a staff user.
-12. Open Settings and save laboratory information.
+This validates expected files and writes a static copy to `frontend/dist/`.
 
 ---
 
-## 21. Troubleshooting Common Issues
+## 18. Common Errors and Troubleshooting
 
-### `ECONNREFUSED 127.0.0.1:5432`
+### `psql: command not found` / `psql is not recognized`
 
-PostgreSQL is not running, or the port is wrong.
+PostgreSQL's command-line tools are not on your `PATH`.
 
-```bash
-docker compose up -d
-docker compose ps
-```
+- **Linux:** install `postgresql-client` (`sudo apt install postgresql-client`).
+- **Windows:** add the PostgreSQL `bin` folder to `PATH`, e.g. `C:\Program Files\PostgreSQL\16\bin`, then open a new terminal.
 
-If using a local PostgreSQL service:
+### PostgreSQL service is not running / `ECONNREFUSED 127.0.0.1:5432`
+
+Start the local service.
+
+Linux:
 
 ```bash
 sudo systemctl start postgresql
+sudo systemctl status postgresql
 ```
 
-Confirm `DATABASE_URL` in `backend/.env`.
+Windows (Administrator PowerShell):
 
-### `Port 5432 is already in use`
-
-Stop the existing PostgreSQL service or change the Docker host port:
-
-```yaml
-ports:
-  - "5433:5432"
+```powershell
+Get-Service *postgres*
+Start-Service postgresql-x64-16   # replace with the service name shown above
 ```
 
-Then update `DATABASE_URL` to use port `5433`.
+Then verify:
 
-### `Port 5000 is already in use`
+```bash
+pg_isready -h localhost -p 5432 -U postgres
+```
 
-Change `PORT` in `backend/.env`, then change `VITE_API_URL` in `frontend/.env` to match.
+Also confirm `DATABASE_URL` in `backend/.env` uses `localhost:5432` and the correct database name.
+
+### `password authentication failed for user "postgres"`
+
+The password in `DATABASE_URL` does not match the local PostgreSQL password.
+
+- On Linux, set it again:
+
+  ```bash
+  sudo -u postgres psql
+  ```
+
+  Then run:
+
+  ```sql
+  ALTER USER postgres WITH PASSWORD 'your_local_password';
+  \q
+  ```
+
+- On Windows, use the password chosen during installation, or reset it with pgAdmin / `psql` as the `postgres` user.
+- Update `backend/.env` and restart the backend.
+
+### `FATAL: database "shifa_plms" does not exist`
+
+Create the database:
+
+```bash
+psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
+```
+
+### `role "postgres" does not exist`
+
+Your local PostgreSQL was initialized with a different superuser name. List roles:
+
+```bash
+psql -U your_existing_user -h localhost -d postgres -c "\du"
+```
+
+Use the existing superuser name in `DATABASE_URL`.
+
+### `Peer authentication failed` on Linux
+
+Use the `postgres` OS user for the local socket, or set a password for TCP connections:
+
+```bash
+sudo -u postgres psql
+```
+
+```sql
+ALTER USER postgres WITH PASSWORD 'your_local_password';
+\q
+```
+
+Then connect over TCP with `-h localhost` and update `DATABASE_URL`.
+
+### Prisma cannot connect (`P1001`, `P1000`)
+
+- `P1001`: PostgreSQL is not running or the host/port is wrong. Start the service and verify `pg_isready`.
+- `P1000`: username/password is wrong. Check `backend/.env`.
+- Ensure `DATABASE_URL` points to `localhost:5432` and the database `shifa_plms`.
 
 ### `Cannot find module '../../../database/generated'`
 
-The Prisma client has not been generated:
+Generate the Prisma client:
 
 ```bash
 cd backend
 npm run prisma:generate
 ```
 
-Make sure `database/node_modules` exists (`cd database && npm install`) and `backend/.env` contains `DATABASE_URL`.
+Also ensure database tooling is installed:
 
-### `The table ... does not exist`
+```bash
+cd database
+npm install
+```
+
+### `The table ... does not exist` / `P2021`
 
 Migrations have not been applied:
 
@@ -756,6 +902,53 @@ Migrations have not been applied:
 cd backend
 npm run prisma:migrate
 ```
+
+Then seed if needed:
+
+```bash
+npm run db:seed
+```
+
+### `Port 5000 is already in use`
+
+Change `PORT` in `backend/.env` to another free port (for example `5001`), then change `VITE_API_URL` in `frontend/.env` to `http://localhost:5001/api`. Restart both backend and frontend.
+
+### `Port 5432 is already in use`
+
+Another PostgreSQL server may already be running. Check:
+
+Linux:
+
+```bash
+sudo systemctl status postgresql
+pg_lsclusters
+```
+
+Windows:
+
+```powershell
+Get-Service *postgres*
+Get-NetTCPConnection -LocalPort 5432
+```
+
+Use the existing PostgreSQL service instead of starting a second one, or configure the other PostgreSQL instance to use a different port and update `DATABASE_URL`.
+
+### Frontend shows `Cannot reach the backend server`
+
+- Confirm the backend is running at `http://localhost:5000`.
+- Confirm `VITE_API_URL` in `frontend/.env` matches the backend URL.
+- Restart the frontend after changing `.env`.
+- Check the backend terminal for startup or database errors.
+
+### CORS error in the browser
+
+Make sure the frontend origin is allowed in `backend/.env`:
+
+```env
+CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
+```
+
+Restart the backend after changing it.
 
 ### `bcrypt` native module error
 
@@ -773,7 +966,7 @@ cd backend
 npm run db:seed
 ```
 
-or reset the database and seed again:
+Or reset and seed again:
 
 ```bash
 cd backend
@@ -781,44 +974,44 @@ npm run db:reset
 npm run db:seed
 ```
 
-### Frontend shows `Cannot reach the backend server`
-
-- Confirm the backend is running on port 5000.
-- Confirm `VITE_API_URL` in `frontend/.env` matches the backend URL.
-- Restart the frontend server after changing `.env`.
-- Check the backend terminal for errors.
-
-### CORS error in the browser
-
-Add the frontend origin to `CORS_ORIGINS` in `backend/.env`, for example:
-
-```env
-CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
-```
-
-Restart the backend after changing it.
+Remember that `admin` / `Admin@123` is the **SHIFA application login**. It is not the PostgreSQL `postgres` database password.
 
 ### `Permission denied` on Linux
 
-Make sure the project folder is writable by your user:
+Make sure your user owns the project folder:
 
 ```bash
 sudo chown -R "$USER":"$USER" "SHIFA _ PLMS"
 ```
 
-### Reset everything from scratch
+### Reset the database from scratch
 
 ```bash
-cd "SHIFA _ PLMS"
-docker compose down -v
-docker compose up -d
 cd backend
-npm run db:migrate
+npm run db:reset
 npm run db:seed
 ```
 
-Then restart the backend and frontend.
+Then restart the backend and frontend. This deletes all application data.
 
 ---
 
-For database-specific details, see [`database/README.md`](database/README.md).
+## 19. Database Backup and Restore (Local PostgreSQL)
+
+Create a backup:
+
+```bash
+pg_dump -U postgres -h localhost -d shifa_plms > shifa_plms_backup.sql
+```
+
+Restore a backup:
+
+```bash
+psql -U postgres -h localhost -d shifa_plms < shifa_plms_backup.sql
+```
+
+The application Settings page also provides a JSON export of the current database snapshot.
+
+---
+
+For schema details, Prisma workflows and database-specific commands, see [`database/README.md`](database/README.md).

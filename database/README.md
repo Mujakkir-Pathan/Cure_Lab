@@ -1,75 +1,93 @@
 # SHIFA PLMS Database
 
-This folder owns everything related to the PostgreSQL database:
+This folder owns everything related to the local PostgreSQL database:
 
 ```text
 database/
-├── init/
-│   └── 01-init.sql        # optional container bootstrap SQL
+├── generated/              # generated Prisma client (ignored by Git)
 ├── prisma/
-│   ├── schema.prisma      # Prisma data model
-│   ├── migrations/        # versioned SQL migrations
-│   └── seed.js            # initial/demo data
+│   ├── schema.prisma       # Prisma data model
+│   ├── migrations/         # versioned SQL migrations
+│   └── seed.js             # initial/demo data
+├── package.json            # Prisma CLI and client tooling
+├── package-lock.json
 └── README.md
 ```
 
-The backend imports the generated Prisma client from `database/generated/`. The generated client is created by `prisma generate` and should not be committed. Prisma CLI and `@prisma/client` dependencies live in this folder (`database/package.json`).
+The backend imports the generated Prisma client from `database/generated/`. The generated client is created by `prisma generate` and should not be committed. Prisma CLI and `@prisma/client` dependencies live in this folder.
+
+The database runs as a locally installed PostgreSQL service on `localhost:5432`. No containers are required.
 
 ## 1. Prerequisites
 
-- PostgreSQL 16 running locally or through Docker
-- `backend/.env` containing a valid `DATABASE_URL`
+- A locally installed **PostgreSQL 16 or newer** service running on port `5432`
+- A local database named `shifa_plms`
+- `backend/.env` with a valid `DATABASE_URL`
 - Database tooling installed (`cd database && npm install`)
 - Backend dependencies installed (`cd backend && npm install`)
+
+For full beginner-friendly installation instructions for Windows and Linux, see the root [`README.md`](../README.md).
 
 Example `backend/.env`:
 
 ```env
-DATABASE_URL=postgresql://shifa:shifa_dev_password@localhost:5432/shifa_plms?schema=public
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/shifa_plms?schema=public"
 ```
 
-## 2. Start PostgreSQL with Docker
+Replace `YOUR_PASSWORD` with the password configured for your local `postgres` user. This is the **PostgreSQL database password**, separate from the SHIFA browser login password (`admin` / `Admin@123`). Never commit real passwords.
 
-From the project root:
+## 2. Start Local PostgreSQL
+
+### Linux (Ubuntu / Debian)
 
 ```bash
-docker compose up -d
-docker compose ps
+sudo systemctl start postgresql
+sudo systemctl status postgresql
+pg_isready -h localhost -p 5432 -U postgres
 ```
 
-This starts:
+### Windows (Administrator PowerShell)
 
-- Container: `shifa_plms_postgres`
-- Database: `shifa_plms`
-- User: `shifa`
-- Password: `shifa_dev_password`
-- Port: `5432`
+```powershell
+Get-Service *postgres*
+Start-Service postgresql-x64-16   # replace with the service name shown above
+Get-Service postgresql-x64-16     # replace with the service name shown above
+pg_isready -h localhost -p 5432 -U postgres
+```
 
-Data is persisted in the Docker volume `shifa_pgdata`.
+Use the actual service name shown by `Get-Service *postgres*` (for example `postgresql-x64-17` or `postgresql-x64-18`).
 
-To stop PostgreSQL:
+## 3. Create the Database
+
+Connect as the PostgreSQL superuser and create the database:
 
 ```bash
-docker compose down
+psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
 ```
 
-To remove all database data as well:
+On Linux, if peer authentication is used:
 
 ```bash
-docker compose down -v
+sudo -u postgres psql -c "CREATE DATABASE shifa_plms;"
 ```
 
-## 3. Create the Database Manually
+Verify:
 
-If you use a local PostgreSQL installation instead of Docker:
+```bash
+psql -U postgres -h localhost -d shifa_plms -c "SELECT current_database();"
+```
+
+The connection string in `backend/.env` must match your host, port, username, password and database name.
+
+If you prefer a dedicated application user instead of `postgres`:
 
 ```sql
-CREATE USER shifa WITH PASSWORD 'shifa_dev_password';
+CREATE USER shifa WITH PASSWORD 'your_local_password';
 CREATE DATABASE shifa_plms OWNER shifa;
 GRANT ALL PRIVILEGES ON DATABASE shifa_plms TO shifa;
 ```
 
-Then make sure `DATABASE_URL` in `backend/.env` matches your host, port, username, password and database name.
+Then use that user in `DATABASE_URL`.
 
 ## 4. Data Model
 
@@ -144,7 +162,7 @@ npm run prisma:studio
 # Seed initial data
 npm run db:seed
 
-# Reset database, re-apply migrations and seed (destructive)
+# Reset database, re-apply migrations (destructive)
 npm run db:reset
 ```
 
@@ -177,18 +195,25 @@ The database scripts use `dotenv-cli` to read `backend/.env`, so `DATABASE_URL` 
 
 Migrations are stored in `prisma/migrations/`.
 
+To apply the committed migrations to a fresh local database:
+
+```bash
+cd backend
+npm run prisma:migrate
+```
+
+To apply existing migrations without creating a new migration:
+
+```bash
+cd backend
+npm run prisma:deploy
+```
+
 To create a new migration after editing `schema.prisma`:
 
 ```bash
 cd backend
 npx prisma migrate dev --name describe_your_change --schema ../database/prisma/schema.prisma
-```
-
-To apply existing migrations on another machine:
-
-```bash
-cd backend
-npm run prisma:deploy
 ```
 
 ## 7. Seeding
@@ -211,22 +236,54 @@ The seed uses upserts for demo records, so it can be run more than once safely. 
 
 > Change the seeded administrator password before using the application in production.
 
-## 8. Initialization SQL
+## 8. Verifying the Database Connection
 
-`init/01-init.sql` is mounted into the Docker PostgreSQL container's `/docker-entrypoint-initdb.d/` directory. It currently performs no schema changes because Prisma owns the schema. It is a placeholder for future database extensions or one-time initialization SQL.
+Verify PostgreSQL directly:
+
+```bash
+pg_isready -h localhost -p 5432 -U postgres
+psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"
+```
+
+Verify Prisma can generate and migrate using `backend/.env`:
+
+```bash
+cd backend
+npm run prisma:generate
+npm run prisma:migrate
+```
+
+Verify the backend connection:
+
+```bash
+cd backend
+npm run dev
+```
+
+The server only starts listening after `prisma.$connect()` succeeds:
+
+```text
+SHIFA PLMS API listening on http://localhost:5000/api
+```
+
+Then check a database-backed endpoint:
+
+```bash
+curl http://localhost:5000/api/auth/status
+```
 
 ## 9. Backups
 
-Use standard PostgreSQL tooling:
+Use standard PostgreSQL tooling with your local server:
 
 ```bash
-docker exec shifa_plms_postgres pg_dump -U shifa shifa_plms > shifa_plms_backup.sql
+pg_dump -U postgres -h localhost -d shifa_plms > shifa_plms_backup.sql
 ```
 
 Restore:
 
 ```bash
-cat shifa_plms_backup.sql | docker exec -i shifa_plms_postgres psql -U shifa shifa_plms
+psql -U postgres -h localhost -d shifa_plms < shifa_plms_backup.sql
 ```
 
 The application Settings page also provides a JSON export of the current database snapshot for convenience.
