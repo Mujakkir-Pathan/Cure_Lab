@@ -137,10 +137,8 @@ Before starting, install:
 2. **PostgreSQL 16 or newer** — <https://www.postgresql.org/download/>
 3. **npm** — included with Node.js
 4. **Git** (recommended)
-5. **A terminal**
-   - Windows: PowerShell (run as Administrator for service commands)
-   - Linux: any terminal
-6. **pgAdmin** (optional, helpful on Windows for managing PostgreSQL)
+5. **Windows PowerShell** (run as Administrator for service commands)
+6. **pgAdmin** (optional, helpful for managing PostgreSQL)
 
 > **Two different passwords:** During setup you will work with two unrelated passwords:
 >
@@ -149,18 +147,9 @@ Before starting, install:
 > | **PostgreSQL `postgres` password** | Connecting the backend to PostgreSQL | `backend/.env` → `DATABASE_URL` |
 > | **SHIFA application password** | Logging into the browser application | Seeded later: `admin` / `Admin@123` |
 >
-> The PostgreSQL password is set during PostgreSQL installation (Windows) or with `ALTER USER postgres ...` (Linux). The SHIFA application password is only for the login page.
+> The PostgreSQL password is set during PostgreSQL installation. The SHIFA application password is only for the login page.
 
-### 5.1 Install Node.js — Linux (Ubuntu / Debian)
-
-```bash
-sudo apt update
-sudo apt install -y curl ca-certificates
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-```
-
-### 5.2 Install Node.js — Windows
+### 5.1 Install Node.js — Windows
 
 1. Download the **LTS** installer from <https://nodejs.org/>.
 2. Run the installer and keep the default options, including **Add to PATH**.
@@ -172,69 +161,20 @@ sudo apt install -y nodejs
    npm -v
    ```
 
-### 5.3 Verify Node.js and npm
+### 5.2 Verify Node.js and npm
 
-```bash
+```powershell
 node -v
 npm -v
 ```
 
-Expected: Node.js `v20.x` or newer and npm `10.x` or newer. On macOS you can also install Node.js from nodejs.org or with `brew install node`.
+Expected: Node.js `v20.x` or newer and npm `10.x` or newer.
 
 ---
 
 ## 6. Install PostgreSQL Locally
 
-### 6.1 Linux (Ubuntu / Debian)
-
-Update packages and install PostgreSQL:
-
-```bash
-sudo apt update
-sudo apt install -y postgresql postgresql-contrib
-```
-
-Confirm the installed PostgreSQL version and cluster:
-
-```bash
-psql --version
-pg_lsclusters
-```
-
-Start PostgreSQL and enable it at boot:
-
-```bash
-sudo systemctl start postgresql
-sudo systemctl enable postgresql
-sudo systemctl status postgresql
-```
-
-You should see `active (running)`.
-
-The installer creates a `postgres` superuser. By default, local Linux authentication often uses peer authentication, so you must set a password before connecting over `localhost`:
-
-```bash
-sudo -u postgres psql
-```
-
-At the `postgres=#` prompt, run the following. Use your own local password instead of the placeholder:
-
-```sql
-ALTER USER postgres WITH PASSWORD 'your_local_password';
-\q
-```
-
-> Use a simple alphanumeric password for local development, or URL-encode special characters when placing it in `DATABASE_URL`. Never commit real passwords to Git.
-
-Verify the service accepts connections:
-
-```bash
-pg_isready -h localhost -p 5432 -U postgres
-```
-
-Expected: `localhost:5432 - accepting connections`.
-
-### 6.2 Windows
+### 6.1 Windows
 
 1. Download PostgreSQL from <https://www.postgresql.org/download/windows/>.
 2. Run the installer.
@@ -271,34 +211,11 @@ The exact service name may be `postgresql-x64-16`, `postgresql-x64-17`, `postgre
 
 You can also start/stop PostgreSQL from **Services** (`Win + R` → `services.msc`) or from pgAdmin.
 
-### 6.3 macOS (optional)
-
-Using Homebrew:
-
-```bash
-brew install postgresql@16
-brew services start postgresql@16
-```
-
 ---
 
 ## 7. Create the Application Database
 
 The backend expects a database named `shifa_plms`.
-
-### Linux
-
-```bash
-psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
-```
-
-Enter the `postgres` password when prompted.
-
-If you have not set a password and your system uses peer authentication:
-
-```bash
-sudo -u postgres psql -c "CREATE DATABASE shifa_plms;"
-```
 
 ### Windows PowerShell
 
@@ -310,7 +227,7 @@ Enter the password chosen during PostgreSQL installation.
 
 ### Verify the database exists
 
-```bash
+```powershell
 psql -U postgres -h localhost -d shifa_plms -c "SELECT current_database();"
 ```
 
@@ -332,13 +249,13 @@ If you see `database "shifa_plms" already exists`, it is already created and you
 
 From the project root:
 
-```bash
+```powershell
 cd "SHIFA _ PLMS"
 ```
 
 Install all Node.js dependencies in one command:
 
-```bash
+```powershell
 npm run install:all
 ```
 
@@ -348,17 +265,20 @@ This installs:
 - database/Prisma tooling (`database/node_modules`)
 - frontend dependencies (`frontend/node_modules`, currently none required)
 
-Alternatively, install each component separately:
+Alternatively, install each component separately from the project root:
 
-```bash
-cd backend && npm install
-cd ../database && npm install
-cd ../frontend && npm install
+```powershell
+cd backend
+npm install
+cd ..\database
+npm install
+cd ..\frontend
+npm install
 ```
 
 If bcrypt reports a native module problem later, rebuild it:
 
-```bash
+```powershell
 cd backend
 npm rebuild bcrypt
 ```
@@ -371,18 +291,11 @@ Never commit real `.env` files. They are excluded by `.gitignore`.
 
 If `backend/.env` or `frontend/.env` already exists, edit the existing file directly. Otherwise, create it from the example file:
 
-### Linux / macOS
-
-```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-```
-
 ### Windows PowerShell
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
 ```
 
 ### `backend/.env`
@@ -410,7 +323,7 @@ notepad backend\.env
 
 Generate a long random `JWT_SECRET`:
 
-```bash
+```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
@@ -434,7 +347,7 @@ Restart the frontend after changing `frontend/.env`.
 
 Check PostgreSQL directly:
 
-```bash
+```powershell
 pg_isready -h localhost -p 5432 -U postgres
 psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"
 ```
@@ -463,7 +376,7 @@ The backend scripts delegate Prisma commands to the `database/` package. Make su
 
 From the `backend/` directory:
 
-```bash
+```powershell
 cd backend
 
 # Generate the Prisma client into database/generated
@@ -481,7 +394,7 @@ npm run prisma:studio
 
 From the project root, the equivalent commands are:
 
-```bash
+```powershell
 npm run prisma:generate
 npm run db:migrate
 npm run db:deploy
@@ -491,7 +404,7 @@ Expected migration result: the `20261214174906_init` migration is applied and ta
 
 If you edit `schema.prisma` later and need a new migration:
 
-```bash
+```powershell
 cd backend
 npx prisma migrate dev --name describe_your_change --schema ../database/prisma/schema.prisma
 ```
@@ -513,13 +426,13 @@ Seeding creates:
 
 Run from `backend/`:
 
-```bash
+```powershell
 npm run db:seed
 ```
 
 Or from the project root:
 
-```bash
+```powershell
 npm run db:seed
 ```
 
@@ -531,7 +444,7 @@ If the database is empty and no administrator exists, the login page automatical
 
 To completely reset the database, re-apply migrations and seed again (destructive):
 
-```bash
+```powershell
 cd backend
 npm run db:reset
 npm run db:seed
@@ -547,14 +460,6 @@ Run the three components in three independent terminals.
 
 The database is a locally installed background service; no container commands are needed.
 
-**Linux:**
-
-```bash
-sudo systemctl start postgresql
-sudo systemctl status postgresql
-pg_isready -h localhost -p 5432 -U postgres
-```
-
 **Windows (Administrator PowerShell):**
 
 ```powershell
@@ -568,8 +473,8 @@ Use the actual service name from `Get-Service *postgres*`. You can close this te
 
 ### Terminal 2 — Backend
 
-```bash
-cd "SHIFA _ PLMS/backend"
+```powershell
+cd "SHIFA _ PLMS\backend"
 npm install              # only if dependencies are not installed yet
 npm run prisma:generate  # only if database/generated is missing or schema changed
 npm run prisma:migrate   # only if migrations have not been applied yet
@@ -587,15 +492,8 @@ The server calls `prisma.$connect()` before listening, so this message confirms 
 
 Non-watching start:
 
-```bash
+```powershell
 npm start
-```
-
-Backend checks (Linux/macOS):
-
-```bash
-curl http://localhost:5000/api/health
-curl http://localhost:5000/api/auth/status
 ```
 
 Backend checks (Windows PowerShell):
@@ -609,8 +507,8 @@ You can also open `http://localhost:5000/api/health` and `http://localhost:5000/
 
 ### Terminal 3 — Frontend
 
-```bash
-cd "SHIFA _ PLMS/frontend"
+```powershell
+cd "SHIFA _ PLMS\frontend"
 npm install    # only if dependencies are not installed yet
 npm run dev
 ```
@@ -628,7 +526,7 @@ The frontend reads `frontend/.env` and serves `/config.js` dynamically, so the A
 
 From the project root you can also run:
 
-```bash
+```powershell
 npm run backend   # starts backend
 npm run frontend  # starts frontend
 ```
@@ -669,8 +567,8 @@ Useful URLs:
 1. Terminal 1 confirms PostgreSQL is running and `pg_isready` reports accepting connections.
 2. `psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"` returns `1`.
 3. Backend starts and prints `SHIFA PLMS API listening on http://localhost:5000/api`.
-4. `curl http://localhost:5000/api/health` returns `status: ok`.
-5. `curl http://localhost:5000/api/auth/status` returns database-backed JSON.
+4. `http://localhost:5000/api/health` returns `status: ok` in a browser or via `Invoke-RestMethod`.
+5. `http://localhost:5000/api/auth/status` returns database-backed JSON.
 6. Frontend starts on `http://localhost:5500`.
 7. Log in with `admin` / `Admin@123`.
 8. Add a patient, create a visit, collect a sample, enter and verify results, generate a report, and record a payment.
@@ -725,17 +623,7 @@ Protected (send `Authorization: Bearer <token>`):
 | PATCH | `/users/:id/toggle` | Activate/deactivate a user (Administrator only) |
 | POST | `/import/:type` | Import records (`patients`, `tests`, `parameters`, `appointments`, `payments`) |
 
-Example login and protected request:
-
-```bash
-TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"Admin@123"}' | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).token')
-
-curl http://localhost:5000/api/bootstrap -H "Authorization: Bearer $TOKEN"
-```
-
-On Windows PowerShell, use:
+Example login and protected request (Windows PowerShell):
 
 ```powershell
 $login = Invoke-RestMethod -Method Post `
@@ -753,14 +641,14 @@ Invoke-RestMethod -Uri http://localhost:5000/api/bootstrap -Headers $headers
 
 ### Backend integration tests
 
-```bash
+```powershell
 cd backend
 npm test
 ```
 
 Or from the project root:
 
-```bash
+```powershell
 npm test
 ```
 
@@ -775,7 +663,7 @@ Tests require PostgreSQL to be running, migrations applied and the seeded admini
 
 ### Frontend build check
 
-```bash
+```powershell
 cd frontend
 npm run build
 ```
@@ -786,25 +674,15 @@ This validates expected files and writes a static copy to `frontend/dist/`.
 
 ## 18. Common Errors and Troubleshooting
 
-### `psql: command not found` / `psql is not recognized`
+### `psql` is not recognized
 
 PostgreSQL's command-line tools are not on your `PATH`.
 
-- **Linux:** install `postgresql-client` (`sudo apt install postgresql-client`).
-- **Windows:** add the PostgreSQL `bin` folder to `PATH`, e.g. `C:\Program Files\PostgreSQL\16\bin`, then open a new terminal.
+Add the PostgreSQL `bin` folder to the Windows `PATH`, e.g. `C:\Program Files\PostgreSQL\16\bin`, then open a new terminal.
 
 ### PostgreSQL service is not running / `ECONNREFUSED 127.0.0.1:5432`
 
-Start the local service.
-
-Linux:
-
-```bash
-sudo systemctl start postgresql
-sudo systemctl status postgresql
-```
-
-Windows (Administrator PowerShell):
+Start the local service in Administrator PowerShell:
 
 ```powershell
 Get-Service *postgres*
@@ -813,37 +691,24 @@ Start-Service postgresql-x64-16   # replace with the service name shown above
 
 Then verify:
 
-```bash
+```powershell
 pg_isready -h localhost -p 5432 -U postgres
 ```
 
-Also confirm `DATABASE_URL` in `backend/.env` uses `localhost:5432` and the correct database name.
+Also confirm `DATABASE_URL` in `backend\.env` uses `localhost:5432` and the correct database name.
 
 ### `password authentication failed for user "postgres"`
 
 The password in `DATABASE_URL` does not match the local PostgreSQL password.
 
-- On Linux, set it again:
-
-  ```bash
-  sudo -u postgres psql
-  ```
-
-  Then run:
-
-  ```sql
-  ALTER USER postgres WITH PASSWORD 'your_local_password';
-  \q
-  ```
-
-- On Windows, use the password chosen during installation, or reset it with pgAdmin / `psql` as the `postgres` user.
+- Use the password chosen during PostgreSQL installation, or reset it with pgAdmin / `psql` as the `postgres` user.
 - Update `backend/.env` and restart the backend.
 
 ### `FATAL: database "shifa_plms" does not exist`
 
 Create the database:
 
-```bash
+```powershell
 psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
 ```
 
@@ -851,26 +716,11 @@ psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
 
 Your local PostgreSQL was initialized with a different superuser name. List roles:
 
-```bash
+```powershell
 psql -U your_existing_user -h localhost -d postgres -c "\du"
 ```
 
 Use the existing superuser name in `DATABASE_URL`.
-
-### `Peer authentication failed` on Linux
-
-Use the `postgres` OS user for the local socket, or set a password for TCP connections:
-
-```bash
-sudo -u postgres psql
-```
-
-```sql
-ALTER USER postgres WITH PASSWORD 'your_local_password';
-\q
-```
-
-Then connect over TCP with `-h localhost` and update `DATABASE_URL`.
 
 ### Prisma cannot connect (`P1001`, `P1000`)
 
@@ -882,14 +732,14 @@ Then connect over TCP with `-h localhost` and update `DATABASE_URL`.
 
 Generate the Prisma client:
 
-```bash
+```powershell
 cd backend
 npm run prisma:generate
 ```
 
 Also ensure database tooling is installed:
 
-```bash
+```powershell
 cd database
 npm install
 ```
@@ -898,14 +748,14 @@ npm install
 
 Migrations have not been applied:
 
-```bash
+```powershell
 cd backend
 npm run prisma:migrate
 ```
 
 Then seed if needed:
 
-```bash
+```powershell
 npm run db:seed
 ```
 
@@ -915,16 +765,7 @@ Change `PORT` in `backend/.env` to another free port (for example `5001`), then 
 
 ### `Port 5432 is already in use`
 
-Another PostgreSQL server may already be running. Check:
-
-Linux:
-
-```bash
-sudo systemctl status postgresql
-pg_lsclusters
-```
-
-Windows:
+Another PostgreSQL server may already be running. Check in PowerShell:
 
 ```powershell
 Get-Service *postgres*
@@ -952,7 +793,7 @@ Restart the backend after changing it.
 
 ### `bcrypt` native module error
 
-```bash
+```powershell
 cd backend
 npm rebuild bcrypt
 ```
@@ -961,14 +802,14 @@ npm rebuild bcrypt
 
 Run the seed script:
 
-```bash
+```powershell
 cd backend
 npm run db:seed
 ```
 
 Or reset and seed again:
 
-```bash
+```powershell
 cd backend
 npm run db:reset
 npm run db:seed
@@ -976,17 +817,9 @@ npm run db:seed
 
 Remember that `admin` / `Admin@123` is the **SHIFA application login**. It is not the PostgreSQL `postgres` database password.
 
-### `Permission denied` on Linux
-
-Make sure your user owns the project folder:
-
-```bash
-sudo chown -R "$USER":"$USER" "SHIFA _ PLMS"
-```
-
 ### Reset the database from scratch
 
-```bash
+```powershell
 cd backend
 npm run db:reset
 npm run db:seed
@@ -998,16 +831,16 @@ Then restart the backend and frontend. This deletes all application data.
 
 ## 19. Database Backup and Restore (Local PostgreSQL)
 
-Create a backup:
+Create a backup in PowerShell:
 
-```bash
-pg_dump -U postgres -h localhost -d shifa_plms > shifa_plms_backup.sql
+```powershell
+pg_dump -U postgres -h localhost -d shifa_plms -f shifa_plms_backup.sql
 ```
 
-Restore a backup:
+Restore a backup in PowerShell:
 
-```bash
-psql -U postgres -h localhost -d shifa_plms < shifa_plms_backup.sql
+```powershell
+psql -U postgres -h localhost -d shifa_plms -f shifa_plms_backup.sql
 ```
 
 The application Settings page also provides a JSON export of the current database snapshot.

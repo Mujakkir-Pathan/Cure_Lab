@@ -23,10 +23,10 @@ The database runs as a locally installed PostgreSQL service on `localhost:5432`.
 - A locally installed **PostgreSQL 16 or newer** service running on port `5432`
 - A local database named `shifa_plms`
 - `backend/.env` with a valid `DATABASE_URL`
-- Database tooling installed (`cd database && npm install`)
-- Backend dependencies installed (`cd backend && npm install`)
+- Database tooling installed (run `npm install` inside `database/`)
+- Backend dependencies installed (run `npm install` inside `backend/`)
 
-For full beginner-friendly installation instructions for Windows and Linux, see the root [`README.md`](../README.md).
+For full beginner-friendly installation instructions for Windows, see the root [`README.md`](../README.md).
 
 Example `backend/.env`:
 
@@ -37,14 +37,6 @@ DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/shifa_plms?sche
 Replace `YOUR_PASSWORD` with the password configured for your local `postgres` user. This is the **PostgreSQL database password**, separate from the SHIFA browser login password (`admin` / `Admin@123`). Never commit real passwords.
 
 ## 2. Start Local PostgreSQL
-
-### Linux (Ubuntu / Debian)
-
-```bash
-sudo systemctl start postgresql
-sudo systemctl status postgresql
-pg_isready -h localhost -p 5432 -U postgres
-```
 
 ### Windows (Administrator PowerShell)
 
@@ -61,19 +53,13 @@ Use the actual service name shown by `Get-Service *postgres*` (for example `post
 
 Connect as the PostgreSQL superuser and create the database:
 
-```bash
+```powershell
 psql -U postgres -h localhost -c "CREATE DATABASE shifa_plms;"
-```
-
-On Linux, if peer authentication is used:
-
-```bash
-sudo -u postgres psql -c "CREATE DATABASE shifa_plms;"
 ```
 
 Verify:
 
-```bash
+```powershell
 psql -U postgres -h localhost -d shifa_plms -c "SELECT current_database();"
 ```
 
@@ -146,7 +132,7 @@ The Prisma schema is in `prisma/schema.prisma`.
 
 Run these from `backend/`:
 
-```bash
+```powershell
 # Generate the Prisma client into database/generated
 npm run prisma:generate
 
@@ -168,7 +154,7 @@ npm run db:reset
 
 From the project root:
 
-```bash
+```powershell
 npm run prisma:generate
 npm run db:migrate
 npm run db:deploy
@@ -178,7 +164,7 @@ npm run db:reset
 
 You can also run the Prisma commands directly inside `database/`:
 
-```bash
+```powershell
 cd database
 npm install
 npm run generate
@@ -197,21 +183,21 @@ Migrations are stored in `prisma/migrations/`.
 
 To apply the committed migrations to a fresh local database:
 
-```bash
+```powershell
 cd backend
 npm run prisma:migrate
 ```
 
 To apply existing migrations without creating a new migration:
 
-```bash
+```powershell
 cd backend
 npm run prisma:deploy
 ```
 
 To create a new migration after editing `schema.prisma`:
 
-```bash
+```powershell
 cd backend
 npx prisma migrate dev --name describe_your_change --schema ../database/prisma/schema.prisma
 ```
@@ -220,7 +206,7 @@ npx prisma migrate dev --name describe_your_change --schema ../database/prisma/s
 
 Run from `backend/`:
 
-```bash
+```powershell
 npm run db:seed
 ```
 
@@ -240,14 +226,14 @@ The seed uses upserts for demo records, so it can be run more than once safely. 
 
 Verify PostgreSQL directly:
 
-```bash
+```powershell
 pg_isready -h localhost -p 5432 -U postgres
 psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"
 ```
 
 Verify Prisma can generate and migrate using `backend/.env`:
 
-```bash
+```powershell
 cd backend
 npm run prisma:generate
 npm run prisma:migrate
@@ -255,7 +241,7 @@ npm run prisma:migrate
 
 Verify the backend connection:
 
-```bash
+```powershell
 cd backend
 npm run dev
 ```
@@ -268,22 +254,22 @@ SHIFA PLMS API listening on http://localhost:5000/api
 
 Then check a database-backed endpoint:
 
-```bash
-curl http://localhost:5000/api/auth/status
+```powershell
+Invoke-RestMethod http://localhost:5000/api/auth/status
 ```
 
 ## 9. Backups
 
 Use standard PostgreSQL tooling with your local server:
 
-```bash
-pg_dump -U postgres -h localhost -d shifa_plms > shifa_plms_backup.sql
+```powershell
+pg_dump -U postgres -h localhost -d shifa_plms -f shifa_plms_backup.sql
 ```
 
 Restore:
 
-```bash
-psql -U postgres -h localhost -d shifa_plms < shifa_plms_backup.sql
+```powershell
+psql -U postgres -h localhost -d shifa_plms -f shifa_plms_backup.sql
 ```
 
 The application Settings page also provides a JSON export of the current database snapshot for convenience.
