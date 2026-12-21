@@ -4,22 +4,11 @@ require("dotenv").config({ path: path.join(__dirname, "../../backend/.env") });
 
 const bcrypt = require("bcrypt");
 const { PrismaClient } = require("../generated");
+const { syncSequences } = require("./sequences");
 
 const prisma = new PrismaClient();
 
 const now = new Date();
-
-async function syncCounter(key, prefix, ids) {
-  const max = ids.reduce((highest, id) => {
-    const match = String(id).match(/(\d+)$/);
-    return match ? Math.max(highest, Number(match[1])) : highest;
-  }, 0);
-  await prisma.counter.upsert({
-    where: { key },
-    update: { value: max },
-    create: { key, value: max },
-  });
-}
 
 async function main() {
   await prisma.settings.upsert({
@@ -180,17 +169,7 @@ async function main() {
     });
   }
 
-  await syncCounter("patient", "P", (await prisma.patient.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("test", "T", (await prisma.test.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("parameter", "TP", (await prisma.parameter.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("visit", "V", (await prisma.visit.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("visitTest", "VT", (await prisma.visitTest.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("sample", "S", (await prisma.sample.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("result", "R", (await prisma.result.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("report", "REP", (await prisma.report.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("payment", "PAY", (await prisma.payment.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("user", "U", (await prisma.user.findMany({ select: { id: true } })).map((x) => x.id));
-  await syncCounter("activity", "ACT", (await prisma.activity.findMany({ select: { id: true } })).map((x) => x.id));
+  await syncSequences(prisma);
 
   console.log("Database seeded successfully.");
 }

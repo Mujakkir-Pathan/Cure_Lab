@@ -1,5 +1,6 @@
 const prisma = require("../config/prisma");
 const { nextId } = require("../utils/ids");
+const { restartSequences } = require("../../../database/prisma/sequences");
 
 const DEFAULTS = {
   id: 1,
@@ -55,7 +56,6 @@ async function resetAllData() {
     await tx.test.deleteMany();
     await tx.activity.deleteMany();
     await tx.user.deleteMany();
-    await tx.counter.deleteMany();
     await tx.settings.deleteMany();
     await tx.settings.create({
       data: {
@@ -68,6 +68,7 @@ async function resetAllData() {
         authorDesignation: "",
       },
     });
+    await restartSequences(tx);
   });
 }
 

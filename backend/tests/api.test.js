@@ -152,6 +152,43 @@ test("SHIFA PLMS API integration", async (t) => {
       created.report = verified.body.id;
       assert.match(created.report, /^REP/);
 
+      const completed = await request(app).get("/api/bootstrap").set(auth);
+      assert.equal(
+        completed.body.visitTests.find((vt) => vt.id === visitTestId).status,
+        "Completed",
+      );
+      assert.equal(
+        completed.body.samples.find((s) => s.visitTestId === visitTestId).status,
+        "Completed",
+      );
+      assert.ok(completed.body.reports.some((r) => r.id === created.report));
+
+      const lockedResults = await request(app)
+        .put(`/api/visit-tests/${visitTestId}/results`)
+        .set(auth)
+        .send({ results: { [parameter.id]: "100" } });
+      assert.equal(lockedResults.status, 409);
+
+      const lockedSample = await request(app)
+        .put(`/api/visit-tests/${visitTestId}/sample`)
+        .set(auth)
+        .send({ status: "Collected", reason: "" });
+      assert.equal(lockedSample.status, 409);
+
+      const regenerated = await request(app)
+        .post("/api/reports")
+        .set(auth)
+        .send({ visitTestId });
+      assert.equal(regenerated.status, 201);
+      assert.equal(regenerated.body.id, created.report);
+
+      const stillCompleted = await request(app).get("/api/bootstrap").set(auth);
+      assert.equal(
+        stillCompleted.body.visitTests.find((vt) => vt.id === visitTestId).status,
+        "Completed",
+      );
+      assert.ok(stillCompleted.body.reports.some((r) => r.id === created.report));
+
       const payment = await request(app)
         .post("/api/payments")
         .set(auth)

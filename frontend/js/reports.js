@@ -1,18 +1,56 @@
 function renderReports() {
   const d = AppData.load();
-  const ready = d.visitTests.filter((vt) => vt.status === "Completed");
-  layout(heading("Reports") +
-    `<div class="panel"><h3>Generate a report</h3><div class="toolbar"><select id="reportVisitTest"><option value="">Select a completed test</option>${ready.map((vt) => { const v=AppData.visit(d,vt.visitId), p=AppData.patient(d,v?.patientId), t=AppData.test(d,vt.testId); return `<option value="${vt.id}">${vt.id} · ${esc(p?.name)} · ${esc(t?.name)}</option>`; }).join("")}</select><button class="btn btn-primary" onclick="generateReport()">Generate Report</button></div><p class="muted">Each completed test creates its own separate pathology report.</p></div><br>` +
-    table(["Report", "Patient", "Visit", "Test", "Generated", "Action"], d.reports.slice().reverse().map((r) => { const vt=d.visitTests.find((x)=>x.id===r.visitTestId), v=AppData.visit(d,r.visitId), p=AppData.patient(d,v?.patientId), t=AppData.test(d,vt?.testId); return `<tr><td>${r.id}</td><td>${esc(p?.name)}</td><td>${r.visitId}</td><td>${esc(t?.name || "Legacy report")}</td><td>${new Date(r.createdAt).toLocaleString()}</td><td><button class="btn btn-secondary" onclick="viewReport('${r.id}')">View</button> <button class="btn btn-secondary" onclick="printReport('${r.id}')">Print</button> <button class="btn btn-secondary" onclick="confirmDelete('report','${r.id}','report ${r.id}')">Delete</button></td></tr>`; }).join("")));
+  const ready = d.visitTests
+    .filter((vt) => vt.status === "Completed")
+    .slice()
+    .reverse();
+  const unavailable = ready.length === 0;
+  layout(
+    heading("Reports") +
+      `<div class="panel"><h3>Generate a report</h3><div class="toolbar"><select id="reportVisitTest" ${unavailable ? "disabled" : ""}><option value="">${unavailable ? "No completed tests available" : "Select a completed test"}</option>${ready
+        .map((vt) => {
+          const v = AppData.visit(d, vt.visitId),
+            p = AppData.patient(d, v?.patientId),
+            t = AppData.test(d, vt.testId),
+            report = AppData.reportForVisitTest(d, vt.id);
+          return `<option value="${vt.id}">${vt.id} · ${esc(p?.name)} · ${esc(t?.name)}${report ? " · Report ready" : ""}</option>`;
+        })
+        .join(
+          "",
+        )}</select><button class="btn btn-primary" onclick="generateReport()" ${unavailable ? "disabled" : ""}>Generate Report</button></div><p class="muted">${unavailable ? "No completed tests yet. Complete and verify a test in Testing / Results first." : `${ready.length} completed test${ready.length === 1 ? "" : "s"} available. Each completed test creates its own separate pathology report.`}</p></div><br>` +
+      table(
+        ["Report", "Patient", "Visit", "Test", "Generated", "Action"],
+        d.reports
+          .slice()
+          .reverse()
+          .map((r) => {
+            const vt = d.visitTests.find((x) => x.id === r.visitTestId),
+              v = AppData.visit(d, r.visitId),
+              p = AppData.patient(d, v?.patientId),
+              t = AppData.test(d, vt?.testId);
+            return `<tr><td>${r.id}</td><td>${esc(p?.name)}</td><td>${r.visitId}</td><td>${esc(t?.name || "Legacy report")}</td><td>${new Date(r.createdAt).toLocaleString()}</td><td><button class="btn btn-secondary" onclick="viewReport('${r.id}')">View</button> <button class="btn btn-secondary" onclick="printReport('${r.id}')">Print</button> <button class="btn btn-secondary" onclick="confirmDelete('report','${r.id}','report ${r.id}')">Delete</button></td></tr>`;
+          })
+          .join(""),
+      ),
+  );
 }
 async function generateReport() {
   const visitTestId = document.getElementById("reportVisitTest").value;
   if (!visitTestId) return alert("Choose a completed test.");
+  const button = document.querySelector(".toolbar .btn-primary");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Generating...";
+  }
   try {
     const report = await AppData.api("POST", "/reports", { visitTestId });
     await AppData.refresh();
     viewReport(report.id);
   } catch (error) {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Generate Report";
+    }
     alert(error.message || "Unable to generate report.");
   }
 }

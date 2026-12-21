@@ -217,10 +217,3 @@ model Activity {
   @@index([at])
   @@map("activity")
 }
-
-model Counter {
-  key   String @id
-  value Int    @default(0)
-
-  @@map("counters")
-}

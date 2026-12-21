@@ -8,6 +8,7 @@ database/
 ├── prisma/
 │   ├── schema.prisma       # Prisma data model
 │   ├── migrations/         # versioned SQL migrations
+│   ├── sequences.js        # PostgreSQL ID sequence definitions and helpers
 │   └── seed.js             # initial/demo data
 ├── package.json            # Prisma CLI and client tooling
 ├── package-lock.json
@@ -96,7 +97,8 @@ The Prisma schema is in `prisma/schema.prisma`.
 | `Report` | Generated report for a completed visit test (one per visit test) |
 | `Payment` | Payment record for a visit (one per visit) |
 | `Activity` | Recent system activity feed |
-| `Counter` | Atomic ID sequence generator for human-readable IDs such as `P001`, `V001`, `REP001` |
+
+Human-readable prefixed IDs such as `P001`, `V001`, and `REP001` are generated from PostgreSQL sequences (`patients_id_seq`, `visits_id_seq`, `reports_id_seq`, and so on) through `prisma/sequences.js`. There is no separate counters table.
 
 ### Relationships
 
@@ -216,7 +218,7 @@ The seed script:
 2. Creates an administrator account (`admin` / `Admin@123`) if missing.
 3. Inserts default settings.
 4. Inserts demo patients, tests, parameters and a sample completed visit with results, a report and a payment.
-5. Synchronizes the `Counter` table so future generated IDs continue correctly.
+5. Synchronizes the PostgreSQL ID sequences so future generated IDs continue correctly without reusing deleted IDs.
 
 The seed uses upserts for demo records, so it can be run more than once safely. Existing customized settings are not overwritten.
 

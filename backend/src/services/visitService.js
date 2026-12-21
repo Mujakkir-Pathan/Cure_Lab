@@ -113,9 +113,12 @@ async function deleteVisit(id) {
 async function upsertSample(visitTestId, { status, reason }) {
   const visitTest = await prisma.visitTest.findUnique({
     where: { id: visitTestId },
-    include: { visit: true, sample: true },
+    include: { visit: true, sample: true, reports: { select: { id: true } } },
   });
   if (!visitTest) throw new HttpError(404, "Visit test not found");
+  if (visitTest.status === "Completed" || visitTest.reports.length) {
+    throw new HttpError(409, "Completed tests are locked. Delete the sample to repeat the test.");
+  }
 
   const visitTestStatus =
     status === "Collected" ? "Sample Collected" : status === "Completed" ? "Completed" : status;
@@ -159,11 +162,14 @@ async function upsertSample(visitTestId, { status, reason }) {
 async function saveResults(visitTestId, rawResults) {
   const visitTest = await prisma.visitTest.findUnique({
     where: { id: visitTestId },
-    include: { sample: true },
+    include: { sample: true, reports: { select: { id: true } } },
   });
   if (!visitTest) throw new HttpError(404, "Visit test not found");
   if (!visitTest.sample) {
     throw new HttpError(422, "Collect a sample before entering results");
+  }
+  if (visitTest.status === "Completed" || visitTest.reports.length) {
+    throw new HttpError(409, "Completed tests are locked. Delete the sample to repeat the test.");
   }
 
   const parameterIds = Object.keys(rawResults);
@@ -202,6 +208,14 @@ async function saveResults(visitTestId, rawResults) {
     await tx.visitTest.update({
       where: { id: visitTestId },
       data: { status: "Result Entered" },
+    });
+    const siblings = await tx.visitTest.findMany({
+      where: { visitId: visitTest.visitId },
+      select: { status: true },
+    });
+    await tx.visit.update({
+      where: { id: visitTest.visitId },
+      data: { testStatus: deriveVisitTestStatus(siblings) },
     });
     const activityId = await nextId(tx, "activity", "ACT");
     await tx.activity.create({

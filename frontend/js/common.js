@@ -27,7 +27,8 @@ function esc(s) {
   );
 }
 function badge(s) {
-  return `<span class="badge ${AppData.statusClass(s)}">${esc(s || "Pending")}</span>`;
+  const value = s || "Pending";
+  return `<span class="badge ${AppData.statusClass(value)}">${value === "Completed" ? '<i class="fa-solid fa-circle-check"></i> ' : ""}${esc(value)}</span>`;
 }
 function layout(inner) {
   const d = AppData.load(),
