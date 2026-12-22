@@ -56,6 +56,98 @@
     width: 100%
 }
 
+.password-field {
+    position: relative;
+    display: block
+}
+
+.password-field input {
+    padding-right: 44px
+}
+
+.login-card .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #6a7a7a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer
+}
+
+.login-card .password-toggle:hover,
+.login-card .password-toggle:focus-visible {
+    color: var(--teal);
+    background: var(--mint)
+}
+
+.login-card .password-toggle:focus-visible {
+    outline: 2px solid #075c5833;
+    outline-offset: 0
+}
+
+.login-card .password-toggle i {
+    font-size: 15px
+}
+
+.login-card .forgot-link {
+    justify-self: end;
+    margin-top: -6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--teal);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.login-card .forgot-link:hover {
+    text-decoration: underline
+}
+
+.login-card .forgot-link:focus-visible {
+    outline: 2px solid #075c5833;
+    outline-offset: 2px;
+    border-radius: 4px
+}
+
+.login-card .form-message {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4
+}
+
+.login-card .form-message[hidden] {
+    display: none
+}
+
+.login-card .form-message.error {
+    color: #a83232;
+    background: #fff0f0;
+    border-color: #f3cccc
+}
+
+.login-card .form-message.success {
+    color: #146b3f;
+    background: #eaf8f0;
+    border-color: #bfe3cd
+}
+
 .login-card button {
     margin-top: 8px;
     font-size: 15px
@@ -65,4 +157,14 @@
     color: #6a7a7a;
     display: block;
     text-align: center
+}
+
+@media (max-width: 480px) {
+    .login-card {
+        padding: 26px 20px
+    }
+
+    .brand-lockup strong {
+        font-size: 27px
+    }
 }

@@ -70,6 +70,7 @@ const AppData = {
 
     if (!response.ok) {
       const message =
+        (payload && payload.error && payload.error.details && payload.error.details[0]?.message) ||
         (payload && payload.error && payload.error.message) ||
         (typeof payload === "string" && payload) ||
         `Request failed with status ${response.status}`;

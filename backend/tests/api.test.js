@@ -38,6 +38,46 @@ test("SHIFA PLMS API integration", async (t) => {
       assert.equal(unauthorized.status, 401);
     });
 
+    await t.test("resets administrator password and allows login with the new password", async () => {
+      const admin = await prisma.user.findUnique({ where: { username: ADMIN.username } });
+      assert.ok(admin);
+
+      const invalid = await request(app).post("/api/auth/forgot-password").send({
+        name: "Wrong Name",
+        username: ADMIN.username,
+        password: "Admin@456",
+      });
+      assert.equal(invalid.status, 422);
+
+      const newPassword = "Admin@456";
+      try {
+        const reset = await request(app).post("/api/auth/forgot-password").send({
+          name: admin.name,
+          username: ADMIN.username,
+          password: newPassword,
+        });
+        assert.equal(reset.status, 200);
+        assert.equal(reset.body.message, "Password reset successfully");
+
+        const oldLogin = await request(app).post("/api/auth/login").send(ADMIN);
+        assert.equal(oldLogin.status, 401);
+
+        const newLogin = await request(app).post("/api/auth/login").send({
+          username: ADMIN.username,
+          password: newPassword,
+        });
+        assert.equal(newLogin.status, 200);
+        assert.ok(newLogin.body.token);
+      } finally {
+        const restore = await request(app).post("/api/auth/forgot-password").send({
+          name: admin.name,
+          username: ADMIN.username,
+          password: ADMIN.password,
+        });
+        assert.equal(restore.status, 200);
+      }
+    });
+
     token = await login();
     const auth = { Authorization: `Bearer ${token}` };
 
