@@ -9,7 +9,7 @@
     "start": "node src/server.js",
     "test": "node --test tests",
     "prisma:generate": "npm --prefix ../database run generate",
-    "prisma:migrate": "npm --prefix ../database run migrate",
+    "prisma:migrate": "npm --prefix ../database run migrate --",
     "prisma:deploy": "npm --prefix ../database run deploy",
     "prisma:studio": "npm --prefix ../database run studio",
     "db:seed": "npm --prefix ../database run seed",
@@ -28,5 +28,8 @@
   "devDependencies": {
     "nodemon": "^3.1.9",
     "supertest": "^7.1.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -65,7 +65,7 @@ The application manages patients, appointments, visits, tests, parameters, sampl
 ## 4. Project Structure
 
 ```text
-SHIFA _ PLMS/
+SHIFA_PLMS/
 ├── frontend/
 │   ├── assets/
 │   ├── css/
@@ -223,10 +223,9 @@ If you use a dedicated user, use that username in `backend/.env`.
 
 ## 8. Install Dependencies
 
-From the project root:
+Open PowerShell in the project root (the folder containing `package.json`, `backend`, `frontend`, and `database`):
 
 ```powershell
-cd "SHIFA _ PLMS"
 npm run install:all
 ```
 
@@ -270,7 +269,7 @@ Edit `backend\.env` (for example with `notepad backend\.env`):
 ```env
 NODE_ENV=development
 PORT=5000
-DATABASE_URL="postgresql://postgres:your_local_password@localhost:5432/shifa_plms?schema=public"
+DATABASE_URL="postgresql://postgres:your_local_password@127.0.0.1:5432/shifa_plms?schema=public"
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=12h
 CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500,http://localhost:5173
@@ -279,6 +278,7 @@ CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500,http://localhost:5173
 Replace `your_local_password` with the PostgreSQL `postgres` password configured in Section 6. This is not the SHIFA login password.
 
 - If the password contains special characters such as `@`, `:`, `/`, `#`, `%`, or `?`, URL-encode them in `DATABASE_URL` or use a simple alphanumeric local password.
+- Using `127.0.0.1` instead of `localhost` avoids Windows IPv6 `localhost` resolution issues with Prisma and Node.js.
 - Generate a random `JWT_SECRET`:
 
 ```powershell
@@ -324,7 +324,9 @@ The backend also verifies the Prisma connection when it starts. Incorrect creden
 
 ---
 
-## 11. Prisma Migrations and Client Generation
+## 11. Set Up the Database (First Time)
+
+Run every command in this section from the **project root** (the folder containing `package.json`, `backend`, `frontend`, and `database`).
 
 Prisma files live in `database/`:
 
@@ -333,40 +335,45 @@ Prisma files live in `database/`:
 - `database/prisma/sequences.js` — PostgreSQL ID sequence definitions and helpers
 - `database/prisma/seed.js` — demo/initial data
 
-The commands below are grouped by purpose. Use whichever location is convenient; the scripts delegate to the same database package.
+For a first-time local setup, run one command:
 
-| Purpose | Project root | Backend folder | Database folder |
-|---|---|---|---|
-| Generate Prisma client | `npm run prisma:generate` | `npm run prisma:generate` | `npm run generate` |
-| Apply/create migrations (development) | `npm run db:migrate` | `npm run prisma:migrate` | `npm run migrate` |
-| Apply committed migrations only | `npm run db:deploy` | `npm run prisma:deploy` | `npm run deploy` |
-| Open Prisma Studio | — | `npm run prisma:studio` | `npm run studio` |
-| Seed initial data | `npm run db:seed` | `npm run db:seed` | `npm run seed` |
-| Reset database (destructive) | `npm run db:reset` | `npm run db:reset` | `npm run reset` |
+```powershell
+npm run db:setup
+```
 
-For a first-time local setup, generate the client and apply the committed migrations:
+This command performs the complete database setup:
+
+1. Generates the Prisma client into `database/generated/`
+2. Applies all committed migrations to create tables and PostgreSQL ID sequences
+3. Seeds the initial demo data described in Section 12
+
+Expected result: the Prisma client is generated, all migrations are applied, and `Database seeded successfully.` is printed.
+
+If you prefer to run the steps individually, use these commands from the project root:
 
 ```powershell
 npm run prisma:generate
 npm run db:deploy
-```
-
-Expected result: all migrations in `database/prisma/migrations/` are applied, creating the tables and PostgreSQL ID sequences in `shifa_plms`.
-
-If you edit `schema.prisma` and need a new migration, run from the `database/` folder:
-
-```powershell
-cd database
-npm run migrate -- --name describe_your_change
+npm run db:seed
 ```
 
 The database scripts read `DATABASE_URL` from `backend/.env` using `dotenv-cli`, so the connection string only needs to be maintained in one place.
 
+### Developer only: creating a new migration
+
+This is only needed when you edit `database/prisma/schema.prisma`. From the project root:
+
+```powershell
+npm run db:migrate -- --name describe_your_change
+```
+
+Advanced Prisma and database commands are documented in [`database/README.md`](database/README.md).
+
 ---
 
-## 12. Seed Initial Data
+## 12. Seed and Reset Data
 
-Run from the project root:
+Seeding is already included in `npm run db:setup` from Section 11. Run it again manually from the project root only when you want to reseed:
 
 ```powershell
 npm run db:seed
@@ -387,7 +394,7 @@ Synchronization of PostgreSQL ID sequences happens automatically. Future generat
 
 If the database is empty and no administrator exists, the login page automatically shows the **First-Time Setup** screen.
 
-To completely reset the database, re-apply migrations, and seed again (destructive):
+To completely reset the database, re-apply migrations, and seed again from the project root (destructive):
 
 ```powershell
 npm run db:reset
@@ -398,19 +405,26 @@ npm run db:seed
 
 ## 13. Run the Application
 
-Run the components in three independent terminals.
-
-### Terminal 1 — PostgreSQL
-
-PostgreSQL runs as a local Windows service. Start it as shown in Section 6.2 and confirm it is accepting connections as shown in Section 10. You can close this terminal after the service is running; it remains active in the background.
-
-### Terminal 2 — Backend
-
-Complete dependency installation, environment configuration, migrations, and seeding (Sections 8–12) before the first run. Then:
+Run the backend and frontend in **separate terminals**, both from the **project root**:
 
 ```powershell
-cd "SHIFA _ PLMS\backend"
-npm run dev
+# Terminal 1: backend
+npm run backend
+
+# Terminal 2: frontend
+npm run frontend
+```
+
+### PostgreSQL
+
+PostgreSQL runs as a local Windows service. Start it as shown in Section 6.2 and confirm it is accepting connections as shown in Section 10. You do not need to keep a terminal open for PostgreSQL once the service is running.
+
+### Backend
+
+Complete dependency installation, environment configuration, and database setup (Sections 8–12) before the first run. From the project root:
+
+```powershell
+npm run backend
 ```
 
 Expected output:
@@ -421,7 +435,7 @@ SHIFA PLMS API listening on http://localhost:5000/api
 
 The server calls `prisma.$connect()` before listening, so this message confirms the backend connected to PostgreSQL.
 
-For a non-watching start, use `npm start` inside `backend/`.
+For a non-watching start, run `npm --prefix backend start` from the project root.
 
 Backend checks from PowerShell:
 
@@ -432,11 +446,12 @@ Invoke-RestMethod http://localhost:5000/api/auth/status
 
 You can also open those URLs directly in a browser. `/api/auth/status` reads from PostgreSQL and should return JSON such as `{"hasAdmin":true}` after seeding.
 
-### Terminal 3 — Frontend
+### Frontend
+
+Open a new PowerShell window in the project root:
 
 ```powershell
-cd "SHIFA _ PLMS\frontend"
-npm run dev
+npm run frontend
 ```
 
 Expected output:
@@ -447,15 +462,6 @@ Backend API URL: http://localhost:5000/api
 ```
 
 The frontend reads `frontend/.env` and serves `/config.js` dynamically, so the API URL does not need to be edited in HTML files.
-
-### Root Convenience Commands
-
-From the project root:
-
-```powershell
-npm run backend   # starts backend
-npm run frontend  # starts frontend
-```
 
 ---
 
@@ -566,14 +572,7 @@ Invoke-RestMethod -Uri http://localhost:5000/api/bootstrap -Headers $headers
 
 ### Backend Integration Tests
 
-Tests require PostgreSQL to be running, migrations applied, and the seeded administrator to exist.
-
-```powershell
-cd backend
-npm test
-```
-
-Or from the project root:
+Tests require PostgreSQL to be running, migrations applied, and the seeded administrator to exist. From the project root:
 
 ```powershell
 npm test
@@ -583,6 +582,7 @@ Coverage includes:
 
 - Health and auth status
 - Invalid login and protected-route rejection
+- Administrator password reset and login with the new password
 - Bootstrap snapshot
 - Validation and patient CRUD
 - Visit → sample → results → report → payment workflow
@@ -591,9 +591,10 @@ Coverage includes:
 
 ### Frontend Build Check
 
+From the project root:
+
 ```powershell
-cd frontend
-npm run build
+npm run build:frontend
 ```
 
 This validates expected files and writes a static copy to `frontend/dist/`.
@@ -602,13 +603,23 @@ This validates expected files and writes a static copy to `frontend/dist/`.
 
 ## 17. Troubleshooting
 
+### `npm` cannot be loaded / PowerShell execution policy error
+
+Install Node.js LTS and open a new PowerShell window. If PowerShell blocks `npm.ps1`, run this once in a normal PowerShell window, then reopen it:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Alternatively, use **Command Prompt** (`cmd`) instead of PowerShell.
+
 ### `psql` is not recognized
 
 PostgreSQL's command-line tools are not on your `PATH`. Add the `bin` folder (for example `C:\Program Files\PostgreSQL\16\bin`) as shown in Section 6.2, then open a new PowerShell window.
 
 ### PostgreSQL service is not running / `ECONNREFUSED 127.0.0.1:5432`
 
-Start the local service using the steps in Section 6.2, then verify the connection as shown in Section 10. Also confirm `DATABASE_URL` in `backend\.env` uses `localhost:5432` and the correct database name.
+Start the local service using the steps in Section 6.2, then verify the connection as shown in Section 10. Also confirm `DATABASE_URL` in `backend\.env` uses `127.0.0.1:5432` (or `localhost:5432`) and the correct database name.
 
 ### `password authentication failed for user "postgres"`
 
@@ -635,15 +646,15 @@ Use the existing superuser name in `DATABASE_URL` (Section 9).
 
 - `P1001`: PostgreSQL is not running or the host/port is wrong. Start the service and verify with `pg_isready` as shown in Section 10.
 - `P1000`: username or password is wrong. Check `DATABASE_URL` in `backend/.env` (Section 9).
-- Ensure `DATABASE_URL` points to `localhost:5432` and database `shifa_plms`.
+- Ensure `DATABASE_URL` points to `127.0.0.1:5432` (or `localhost:5432`) and database `shifa_plms`. If you see `ECONNREFUSED ::1:5432`, switch the host in `DATABASE_URL` to `127.0.0.1`.
 
 ### `Cannot find module '../../../database/generated'`
 
-Generate the Prisma client as shown in Section 11 (`npm run prisma:generate` from the `backend/` folder). Also ensure database dependencies are installed as shown in Section 8.
+Generate the Prisma client as shown in Section 11 (run `npm run prisma:generate` from the project root). Also ensure database dependencies are installed as shown in Section 8.
 
 ### `The table ... does not exist` / `P2021`
 
-Migrations have not been applied. Run `npm run db:deploy` from the project root (Section 11), then seed if needed (Section 12).
+Migrations have not been applied. Run `npm run db:setup` from the project root to generate the client, apply migrations, and seed the database (Section 11).
 
 ### `Port 5000 is already in use`
 

@@ -19,5 +19,8 @@
   "devDependencies": {
     "dotenv-cli": "^8.0.0",
     "prisma": "^6.16.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

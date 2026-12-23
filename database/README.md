@@ -17,7 +17,7 @@ database/
 
 The backend imports the generated Prisma client from `database/generated/`. The generated client is created by `prisma generate` and should not be committed. Prisma CLI and `@prisma/client` dependencies live in this folder.
 
-The database runs as a locally installed PostgreSQL service on `localhost:5432`. No containers are required.
+The database runs as a locally installed PostgreSQL service on `127.0.0.1:5432`. No containers are required.
 
 ## 1. Prerequisites
 
@@ -32,7 +32,7 @@ For full beginner-friendly installation instructions for Windows, see the root [
 Example `backend/.env`:
 
 ```env
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/shifa_plms?schema=public"
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/shifa_plms?schema=public"
 ```
 
 Replace `YOUR_PASSWORD` with the password configured for your local `postgres` user. This is the **PostgreSQL database password**, separate from the SHIFA browser login password (`admin` / `Admin@123`). Never commit real passwords.
@@ -132,49 +132,38 @@ Human-readable prefixed IDs such as `P001`, `V001`, and `REP001` are generated f
 
 ## 5. Prisma Commands
 
-Run these from `backend/`:
+Run normal database commands from the **project root** (the folder containing `package.json`).
+
+For first-time database setup:
 
 ```powershell
-# Generate the Prisma client into database/generated
-npm run prisma:generate
-
-# Create and apply a migration during development
-npm run prisma:migrate
-
-# Apply committed migrations without creating a new one
-npm run prisma:deploy
-
-# Open Prisma Studio
-npm run prisma:studio
-
-# Seed initial data
-npm run db:seed
-
-# Reset database, re-apply migrations (destructive)
-npm run db:reset
+npm run db:setup
 ```
 
-From the project root:
+This generates the Prisma client, applies committed migrations, and seeds demo data.
 
-```powershell
-npm run prisma:generate
-npm run db:migrate
-npm run db:deploy
-npm run db:seed
-npm run db:reset
-```
+For individual tasks, use the recommended root commands:
 
-You can also run the Prisma commands directly inside `database/`:
+| Task | Command from project root |
+|---|---|
+| Generate Prisma client | `npm run prisma:generate` |
+| Apply committed migrations | `npm run db:deploy` |
+| Seed initial data | `npm run db:seed` |
+| Reset database (destructive) | `npm run db:reset` |
+| Create a new migration | `npm run db:migrate -- --name describe_your_change` |
+
+### Advanced: running directly inside `database/`
+
+The `database/` package also exposes the underlying scripts. These are only needed for advanced database work:
 
 ```powershell
 cd database
 npm install
 npm run generate
-npm run migrate
 npm run deploy
 npm run seed
-npm run reset
 npm run studio
+npm run reset
 ```
 
 The database scripts use `dotenv-cli` to read `backend/.env`, so `DATABASE_URL` only needs to be maintained in one place.
@@ -183,30 +172,27 @@ The database scripts use `dotenv-cli` to read `backend/.env`, so `DATABASE_URL` 
 
 Migrations are stored in `prisma/migrations/`.
 
-To apply the committed migrations to a fresh local database:
+First-time setup (generate client, apply migrations, and seed):
 
 ```powershell
-cd backend
-npm run prisma:migrate
+npm run db:setup
 ```
 
-To apply existing migrations without creating a new migration:
+Apply existing committed migrations without creating a new migration, from the project root:
 
 ```powershell
-cd backend
-npm run prisma:deploy
+npm run db:deploy
 ```
 
-To create a new migration after editing `schema.prisma`:
+To create a new migration after editing `schema.prisma`, from the project root:
 
 ```powershell
-cd backend
-npx prisma migrate dev --name describe_your_change --schema ../database/prisma/schema.prisma
+npm run db:migrate -- --name describe_your_change
 ```
 
 ## 7. Seeding
 
-Run from `backend/`:
+Seeding is already included in `npm run db:setup`. To reseed manually from the project root:
 
 ```powershell
 npm run db:seed
@@ -233,19 +219,17 @@ pg_isready -h localhost -p 5432 -U postgres
 psql -U postgres -h localhost -d shifa_plms -c "SELECT 1;"
 ```
 
-Verify Prisma can generate and migrate using `backend/.env`:
+Verify Prisma can generate and migrate using `backend/.env`, from the project root:
 
 ```powershell
-cd backend
 npm run prisma:generate
-npm run prisma:migrate
+npm run db:deploy
 ```
 
-Verify the backend connection:
+Verify the backend connection, from the project root:
 
 ```powershell
-cd backend
-npm run dev
+npm run backend
 ```
 
 The server only starts listening after `prisma.$connect()` succeeds:
